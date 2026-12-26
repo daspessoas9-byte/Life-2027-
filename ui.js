@@ -22,14 +22,19 @@ function agenda(){const w=vista=='dia'?[sel]:sem(),min=s=>+s.slice(0,2)*60+ +s.s
 PAG.agenda=['Agenda',agenda];
 function render(){const p=location.hash.slice(1)||'inicio';document.documentElement.dataset.t=S.tema;
  const V={inicio:()=>tarefas()+pontos()+minhaSemana()+habitos(true)+metas(true)+(S.counts.length||editando?mod('counts'):''),habitos,metas,ajustes,...Object.fromEntries(Object.entries(PAG).map(([k,v])=>[k,v[1]]))};
- const link=(k,v)=>`<a href="#${k}" class="${p==k?'on':''}">${v}</a>`,resto=['estudos','saude','fe','financas','projetos','diario','stats','ajustes'];
- $('#app').innerHTML=`<div class="topo"><div><h1>Life <span class="ac">2027</span></h1><small>${S.nome?'de '+esc(S.nome)+', ':''}${data(hoje(),{weekday:'long',day:'numeric',month:'long'})}</small></div><div>${btn('editar','',editando?'Concluir':'Editar')}${btn('cores','','Cores')}${btn('exp','','Cópia')}</div></div><nav>${link('inicio','Painel')}${link('agenda','Agenda')}${link('habitos','Hábitos')}${link('metas','Metas')}<select id="ir" aria-label="Mais páginas"><option value="">Mais</option>${resto.map(k=>`<option value="${k}" ${p==k?'selected':''}>${PAG[k]?.[0]||'Ajustes'}</option>`).join('')}</select></nav><div class="grid">${(V[p]||V.inicio)()}</div>`}
-document.addEventListener('change',e=>{if(e.target.id=='ir'&&e.target.value)location.hash=e.target.value});
+ const link=(k,v,on)=>`<a href="#${k}" class="${on?'on':''}">${v}</a>`,principal=['inicio','agenda'].includes(p)||!V[p]&&p!='mais';
+ const nomes={habitos:'Hábitos',metas:'Metas',...Object.fromEntries(Object.entries(PAG).filter(([k])=>k!='agenda').map(([k,v])=>[k,v[0]])),ajustes:'Ajustes'};
+ V.mais=()=>`<div class="aj larga">${caixa('Mais','',Object.entries(nomes).map(([k,v])=>`<a class="li" href="#${k}">${v}<span>›</span></a>`).join(''))}</div>`;
+ $('#app').innerHTML=`<div class="topo"><div><h1>Life <span class="ac">2027</span></h1><small>${S.nome?'de '+esc(S.nome)+', ':''}${data(hoje(),{weekday:'long',day:'numeric',month:'long'})}</small></div><div>${p=='inicio'?btn('editar','',editando?'Concluir':'Editar'):''}${nomes[p]&&['habitos','metas'].includes(p)?btn('editar','',editando?'Concluir':'Editar'):''}</div></div><nav>${link('inicio','Painel',p=='inicio'||principal&&p!='agenda')}${link('agenda','Agenda',p=='agenda')}${link('mais','Mais',!principal)}</nav><div class="grid">${(V[p]||V.inicio)()}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,d}=b.dataset;
- if(a=='editar')editando=!editando;
+ if(a=='tema')S.tema=id;
+ else if(a=='editar')editando=!editando;
  else if(a=='cores'){const t=['beige','sage','ocean','dark'];S.tema=t[(t.indexOf(S.tema)+1)%4]}
  else if(a=='vista')vista=id;
  else if(a=='slot'){sel=id;hora=d}
  else if(a=='mais'||a=='menos'){const g=S.goals.find(x=>x.id==id),s=g.u=='%'?5:g.u=='pontos'?10:1;g.cur=Math.max(0,Math.min(g.max,g.cur+(a=='mais'?s:-s)));g.done=g.cur==g.max?g.done||hoje():null}
  else return;commit();if(a=='slot')$('[name=t][placeholder=Título]')?.focus()});
+function ajustes(){const min=s=>+s.slice(0,2)*60+ +s.slice(3),sono=(min(S.acordar)-min(S.dormir)+1440)%1440/60;
+ const li=(t,c)=>`<label class="li"><span>${t}</span>${c}</label>`,hora_=k=>`<input type="time" data-s="${k}" value="${S[k]}">`;
+ return`<div class="aj larga">${caixa('Perfil','',li('Nome',`<input data-s="nome" value="${esc(S.nome)}" placeholder="Seu nome">`))}${caixa('Aparência','',`<div class="temas">${[['beige','Bege','#d9714a'],['sage','Sálvia','#5d7f55'],['ocean','Oceano','#3670a8'],['dark','Escuro','#151413']].map(([v,n,c])=>`<button type="button" data-a="tema" data-id="${v}" class="${S.tema==v?'on':''}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`)}${caixa('Rotina','',li('Acordar',hora_('acordar'))+li('Dormir',hora_('dormir'))+`<p class="${sono<8?'ac':''}"><small>${sono.toFixed(1).replace('.',',')} horas de sono${sono<8?'. Tente dormir mais cedo.':''}</small></p>`)}${caixa('Seus dados','',`<button type="button" data-a="exp" class="li">Exportar backup<span class="ac">›</span></button><label class="li">Importar backup<span class="ac">›</span><input type="file" id="imp" accept=".json" hidden></label><p><small>Os dados ficam só neste aparelho.</small></p>`)}</div>`}
 if(S)render();
